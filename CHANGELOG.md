@@ -2,6 +2,13 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0]
+
+### Added
+
+- **Tools**:
+  - `listAttributeGroups()` - List attribute groups and their attribute values. The IDs feed the `attribute_ids` filter in the snapshot score tools and `attribute_group_id` in `getSnapshotScoresBreakdown()`
+
 ## [1.5.0]
 
 ### Added
