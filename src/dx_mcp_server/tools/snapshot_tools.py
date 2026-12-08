@@ -102,7 +102,7 @@ COMPARABLE_SCORE_TYPES = [t for t, score in SCORE_TYPES.items() if "item" in sco
 
 
 def _get(method: str, params: dict = None) -> dict:
-    """GET a snapshots.* web API method and normalize errors into {"error": ...}."""
+    """GET a web API method and normalize errors into {"error": ...}."""
     if not WEB_API_TOKEN:
         return {"error": "WEB_API_TOKEN environment variable is not set"}
 
@@ -143,7 +143,8 @@ def _filter_params(
             to filter respondents by. Snapshot teams are the org structure captured when the snapshot
             ran. Combined with team_ids as an intersection.
         group_ids (str, optional): Comma-separated frontline user group IDs to filter respondents by.
-        attribute_ids (str, optional): Comma-separated attribute (tag) IDs to filter respondents by.
+        attribute_ids (str, optional): Comma-separated attribute value IDs (from listAttributeGroups)
+            to filter respondents by.
         branch_ids (str, optional): Comma-separated snapshot branch IDs (from listSnapshotBranches)
             to filter respondents by. DXI scores require the main branch to be included if any branches are given.
     """
@@ -199,6 +200,20 @@ def listSnapshotTeams(snapshot_id: str) -> dict:
     if "error" in data:
         return data
     return {"snapshot_teams": data.get("snapshot_teams", [])}
+
+
+@mcp.tool()
+def listAttributeGroups() -> dict:
+    """
+    List attribute groups (respondent categories such as Location) with their management type
+    and their attribute values. Use attribute value IDs as attribute_ids filters in the snapshot
+    score tools, and a group ID as attribute_group_id in getSnapshotScoresBreakdown when
+    dimension_type is "attribute". Groups marked hidden are included and their IDs work the same way.
+    """
+    data = _get("attributeGroups.list")
+    if "error" in data:
+        return data
+    return {"attribute_groups": data.get("attribute_groups", [])}
 
 
 @mcp.tool()
@@ -278,7 +293,7 @@ def getSnapshotScoresBreakdown(
             "dxi": the driver id, workflow id, impact id, csat id, or allocation question id as
             returned by getSnapshotScores.
         attribute_group_id (str, optional): Required when dimension_type is "attribute". The
-            attribute group whose values become the rows.
+            attribute group (from listAttributeGroups) whose values become the rows.
         parent_snapshot_team_id (str, optional): When dimension_type is "snapshotTeam", only return
             the children of this snapshot team (from listSnapshotTeams).
         Optional filters (see _filter_params for details):
