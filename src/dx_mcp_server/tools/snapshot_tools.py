@@ -56,20 +56,23 @@ def _allocation_rows(results: list) -> list:
 # Each maps to the API method prefix and the name of the item id param its breakdown expects.
 # Types that compareSnapshotScores supports also say how to read a result row: "item" returns
 # the scored item (id, name, benchmark, ...) and "respondents" returns the respondent count.
-# "rows", when present, reshapes the API results into one row per scored item first, and
-# "directional": False marks types where a change is neither better nor worse.
+# "rows", when present, reshapes the API results into one row per scored item first,
+# "directional": False marks types where a change is neither better nor worse, and "related"
+# names the item's list of related items of the other type (drivers and workflows only).
 SCORE_TYPES = {
     "driver": {
         "method": "driverScores",
         "item_param": "driver_id",
         "item": lambda r: r.get("driver") or {},
         "respondents": _rated_answers,
+        "related": "related_workflows",
     },
     "workflow": {
         "method": "workflowScores",
         "item_param": "workflow_id",
         "item": lambda r: r.get("workflow") or {},
         "respondents": lambda r: r.get("total_respondents"),
+        "related": "related_drivers",
     },
     "impact": {
         "method": "impactScores",
@@ -232,6 +235,16 @@ def getSnapshotScores(
     question, or DXI scale) with score, response distribution, benchmark, and a hidden flag that
     is true when the cohort is below the account's minimum response threshold.
 
+    Drivers and workflows are linked. In "driver" results, each driver has related_workflows,
+    the workflow questions that measure the driver quantitatively. In "workflow" results, each
+    workflow has related_drivers. The drivers nested in "dxi" results have no related_workflows.
+    Both lists hold the {id, name} of items this snapshot asked, and are empty when nothing is
+    related. To follow an id, look it up in the results for the other score_type with the same
+    snapshot_id, or pass it as item_id to getSnapshotScoresBreakdown with the other score_type.
+    A driver and a workflow can share an id, so look up a related_workflows id only among
+    workflows and a related_drivers id only among drivers. The filters do not change these
+    lists, so with branch_ids set a related item may be missing from the filtered results.
+
     Args:
         snapshot_id (str): Snapshot ID from listSnapshots.
         score_type (str): One of:
@@ -283,6 +296,9 @@ def getSnapshotScoresBreakdown(
     """
     Break down a single snapshot score by a dimension: one row per snapshot team, group, branch,
     or attribute value. Use getSnapshotScores first to find the item_id to break down.
+    For "driver", filters.driver has related_workflows, and for "workflow", filters.workflow has
+    related_drivers. They are the same lists getSnapshotScores returns for that item. To break
+    down a related item, pass its id as item_id with the other score_type.
 
     Args:
         snapshot_id (str): Snapshot ID from listSnapshots.
@@ -362,7 +378,7 @@ def _index_rows(results: list, score: dict) -> dict:
     rows = {}
     for r in score.get("rows", lambda rs: rs)(results):
         item = score["item"](r)
-        rows[item.get("id")] = {
+        row = {
             "id": item.get("id"),
             "name": item.get("name"),
             "score": r.get("score"),
@@ -373,6 +389,9 @@ def _index_rows(results: list, score: dict) -> dict:
             "unit": item.get("unit"),
             "lower_is_better": bool(item.get("lower_is_better")),
         }
+        if "related" in score:
+            row[score["related"]] = item.get(score["related"]) or []
+        rows[item.get("id")] = row
     return rows
 
 
@@ -404,6 +423,12 @@ def compareSnapshotScores(
     counts), benchmark_p_75, vs_p_75 (score - benchmark_p_75, or null if no benchmark), unit, and
     lower_is_better. Without a comparison snapshot, previous_score, change and direction are null.
     Results are sorted by change, largest increase first, or by name when there is no comparison.
+
+    "driver" results also have related_workflows, and "workflow" results have related_drivers.
+    Each lists the {id, name} of related items the current snapshot asked, or is empty. Look up
+    a related_workflows id only in the "workflow" output and a related_drivers id only in the
+    "driver" output, because a driver and a workflow can share an id. The related item can be
+    in results, hidden, or only_in_current, and with branch_ids set it may be missing.
 
     "dxi" returns one row per scale (dxi_five_point, dxi_three_point). "allocation" returns one
     row per allocation item, with the item's percentage as the score and unit "%"; its direction

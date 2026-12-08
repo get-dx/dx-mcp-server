@@ -3,7 +3,7 @@ name: snapshot-summary
 description: Summarize the results of the latest completed DX snapshot for a leader or manager, org-wide or for one team. Use when the user asks for snapshot results, a snapshot summary, how the org or their team scored, what changed since the last snapshot, or what developers are saying in snapshot comments. Do not use for a one-off question about a single score or driver; call the snapshot tools directly instead.
 metadata:
   author: DX
-  version: 1.1.0
+  version: 1.2.0
   mcp-server: dx-mcp-server
 ---
 
@@ -54,7 +54,7 @@ Items in the `hidden` list are below the response threshold or had no rated answ
 **Why.** To explain a big driver drop, do these in order:
 
 1. Read the comments for that driver.
-2. Look for a workflow or tool that measures the same friction. For example Deep work with interruption frequency, or Code review with review wait time. Use it as supporting numbers, or to rule a cause out.
+2. Check the workflows in the driver's `related_workflows`. These measure the same friction in numbers. Find each one by `id` in the `"workflow"` call's `results`, `hidden` or `only_in_current`, never in the driver call, because a driver and a workflow can share an id. If the list is empty, look for a workflow or tool that measures the same friction, for example Deep work with interruption frequency, or Code review with review wait time. Use what you find as supporting numbers, or to rule a cause out.
 3. If something needs a deeper look, such as a big drop that may sit in one team, use `getSnapshotScoresBreakdown` with `snapshotTeam` or another dimension.
 
 If none of these explains it, say the data does not explain it. Do not state a root cause the data does not support. Say what the team could ask about instead. When you dig into a result, say whether it looks org-wide or specific to one team.
