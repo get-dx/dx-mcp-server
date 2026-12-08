@@ -7,10 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - **Tools**:
-  - `getSnapshotScores()` and `getSnapshotScoresBreakdown()` - Each driver has `related_workflows` and each workflow has `related_drivers`, the `id` and `name` of the related items the snapshot asked. The descriptions say how to follow an `id` to the other score type
-  - `compareSnapshotScores()` - Driver results include `related_workflows` and workflow results include `related_drivers` from the current snapshot, empty when nothing is related
+  - `getSnapshotScores()` and `getSnapshotScoresBreakdown()` - When the connected DX API returns them, each driver has `related_workflows` and each workflow has `related_drivers`, the `id` and `name` of the related items the snapshot asked. The descriptions say how to follow an `id` to the other score type
+  - `compareSnapshotScores()` - Driver results include `related_workflows` and workflow results include `related_drivers` from the current snapshot when the connected DX API returns them. An empty list means nothing is related, and a missing field means the API predates the feature
 - **Skills**:
-  - `snapshot-summary` - Explains a driver drop with the workflows in the driver's `related_workflows` before falling back to a workflow or tool that measures the same friction
+  - `snapshot-summary` - Explains a driver drop with the workflows in the driver's `related_workflows`, when the field is present, before falling back to a workflow or tool that measures the same friction
 
 ## [1.6.0]
 

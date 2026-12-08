@@ -235,11 +235,13 @@ def getSnapshotScores(
     question, or DXI scale) with score, response distribution, benchmark, and a hidden flag that
     is true when the cohort is below the account's minimum response threshold.
 
-    Drivers and workflows are linked. In "driver" results, each driver has related_workflows,
-    the workflow questions that measure the driver quantitatively. In "workflow" results, each
-    workflow has related_drivers. The drivers nested in "dxi" results have no related_workflows.
-    Both lists hold the {id, name} of items this snapshot asked, and are empty when nothing is
-    related. To follow an id, look it up in the results for the other score_type with the same
+    Drivers and workflows are linked. When the connected DX API returns them, each driver in
+    "driver" results has related_workflows, the workflow questions that measure the driver
+    quantitatively, and each workflow in "workflow" results has related_drivers. The drivers
+    nested in "dxi" results have no related_workflows. Both lists hold the {id, name} of items
+    this snapshot asked. An empty list means nothing is related. A missing field means the API
+    predates the feature, not that nothing is related.
+    To follow an id, look it up in the results for the other score_type with the same
     snapshot_id, or pass it as item_id to getSnapshotScoresBreakdown with the other score_type.
     A driver and a workflow can share an id, so look up a related_workflows id only among
     workflows and a related_drivers id only among drivers. The filters do not change these
@@ -297,8 +299,10 @@ def getSnapshotScoresBreakdown(
     Break down a single snapshot score by a dimension: one row per snapshot team, group, branch,
     or attribute value. Use getSnapshotScores first to find the item_id to break down.
     For "driver", filters.driver has related_workflows, and for "workflow", filters.workflow has
-    related_drivers. They are the same lists getSnapshotScores returns for that item. To break
-    down a related item, pass its id as item_id with the other score_type.
+    related_drivers, when the connected DX API returns them. They are the same lists
+    getSnapshotScores returns for that item, and a missing field means the API predates the
+    feature, not that nothing is related. To break down a related item, pass its id as item_id
+    with the other score_type.
 
     Args:
         snapshot_id (str): Snapshot ID from listSnapshots.
@@ -389,8 +393,8 @@ def _index_rows(results: list, score: dict) -> dict:
             "unit": item.get("unit"),
             "lower_is_better": bool(item.get("lower_is_better")),
         }
-        if "related" in score:
-            row[score["related"]] = item.get(score["related"]) or []
+        if score.get("related") in item:
+            row[score["related"]] = item[score["related"]]
         rows[item.get("id")] = row
     return rows
 
@@ -424,8 +428,10 @@ def compareSnapshotScores(
     lower_is_better. Without a comparison snapshot, previous_score, change and direction are null.
     Results are sorted by change, largest increase first, or by name when there is no comparison.
 
-    "driver" results also have related_workflows, and "workflow" results have related_drivers.
-    Each lists the {id, name} of related items the current snapshot asked, or is empty. Look up
+    When the connected DX API returns them, "driver" results also have related_workflows and
+    "workflow" results have related_drivers. Each lists the {id, name} of related items the
+    current snapshot asked. An empty list means nothing is related. A result without the field
+    means the API predates the feature, not that nothing is related. Look up
     a related_workflows id only in the "workflow" output and a related_drivers id only in the
     "driver" output, because a driver and a workflow can share an id. The related item can be
     in results, hidden, or only_in_current, and with branch_ids set it may be missing.
